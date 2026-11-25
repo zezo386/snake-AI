@@ -8,6 +8,8 @@ padding = (50,50)
 blocks_x = (window_size[0] - padding[0]) // block_size[0]
 blocks_y = (window_size[1] - padding[1]) // block_size[1]
 
+input_map = [(0, -1), (0, 1), (1, 0), (-1, 0)]
+
 class SnakeGame:
     def __init__(self):
         self.reset()
@@ -31,7 +33,7 @@ class SnakeGame:
         self.steps += 1
         reward = -0.01
 
-        self.direction = action if action != (self.direction[0]*-1, self.direction[1]*-1) else self.direction
+        self.direction = input_map[action] if input_map[action] != (self.direction[0]*-1, self.direction[1]*-1) else self.direction
 
         old_head = self.snake[0]
         new_head = (old_head[0] + self.direction[0], old_head[1] + self.direction[1])
@@ -98,11 +100,37 @@ class SnakeGame:
             "score": score,
             "steps": steps
         }
+
+    def render(self, fps=0):
+        pygame.init()
+        pygame.display.set_caption("Snake Game (AI CONTROLLED)")
+        self.screen = pygame.display.set_mode(window_size)
+        self.font = pygame.font.SysFont("arial", 18)
+        self.fps = fps
+        self.clock = pygame.time.Clock() if fps > 0 else None
     
+    def draw(self):
+        if self.screen is None:
+            return
+        
+        pygame.event.pump()
+        
+        self.screen.fill((255,255,255))
 
+        pygame.draw.rect(self.screen, (255,0,0), (self.food[0] * block_size[0], self.food[1] * block_size[1], block_size[0], block_size[1]))
 
-if __name__ == "__main__":
-    game = SnakeGame()
-    print(game.get_state())
+        for i, (x,y) in enumerate(self.snake):
+            pygame.draw.rect(self.screen, (0,0,255) if i == 1 else (0,255,0) ,
+                             (x * block_size[0], y * block_size[1], block_size[0], block_size[1]))
+            pygame.draw.rect(self.screen, (0, 0, 0),
+                             (x * block_size[0], y * block_size[1], block_size[0], block_size[1]), 1)
+        
+        if self.font:
+            surf = self.font.render(f"Score: {self.score}", True, (255, 255, 255))
+            self.screen.blit(surf, (5, 5))
 
+        pygame.display.flip()
+        if self.clock is not None:
+            self.clock.tick(self.fps)
+    
 
