@@ -24,6 +24,38 @@ class SnakeGame:
         free_blocks = [(x,y) for x in range(blocks_x) for y in range(blocks_y) if not (x,y) in self.snake]
         return random.choice(free_blocks) if free_blocks else (-1,-1)
     
+    def step(self, action):
+        if self.over:
+            raise RuntimeError("the game is finished, reset to play again")
+        
+        self.steps += 1
+        reward = -0.01
+
+        self.direction = action if action != (self.direction[0]*-1, self.direction[1]*-1) else self.direction
+
+        old_head = self.snake[0]
+        new_head = (old_head[0] + self.direction[0], old_head[1] + self.direction[1])
+
+        if new_head[0] < 0 or new_head[0] > blocks_x or new_head[1] < 0 or new_head[1] > blocks_y:
+            self.over = True
+            reward = -10
+            return self.get_state(), reward, self.over, {"reason": "walls"}
+
+        if new_head in self.snake[:-1]:
+            self.over = True
+            reward = -10
+            return self.get_state(), reward, self.over, {"reason": "self"}
+
+        self.snake.insert(0, new_head)
+        if new_head == self.food:
+            self.score += 1
+            reward = 10
+            self.food = self._random_food()
+        else:
+            self.snake.pop()
+        
+        return self.get_state(), reward, self.over, {"reason": None}
+
     def get_state(self):
         snake = self.snake
         head = self.snake[0]
