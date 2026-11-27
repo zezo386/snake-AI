@@ -63,47 +63,59 @@ class SnakeGame:
         return self.get_state(), reward, self.over, {"reason": None}
 
     def get_state(self):
+
         snake = self.snake
         head = self.snake[0]
         direction = self.direction
         food = self.food
-        score = self.score
-        steps = self.steps
 
         def is_danger(pos):
             if pos[0] < 0 or pos[0] >= blocks_x or pos[1] < 0 or pos[1] >= blocks_y or pos in self.snake[:-1]:
                 return True
             return False
-        
-        danger_up = is_danger((head[0], head[1] - 1))
-        danger_down = is_danger((head[0], head[1] + 1))
-        danger_right = is_danger((head[0] + 1, head[1]))
-        danger_left = is_danger((head[0] - 1, head[1]))
 
-        danger_relative_forward = is_danger((head[0] + direction[0], head[1] + self.direction[1]))
-        danger_relative_right = is_danger((head[0] - direction[1], head[1] + direction[0]))
-        danger_relative_left = is_danger((head[0] + direction[1], head[1] - direction[0]))
+        danger_relative_forward = is_danger((head[0] + direction[0], head[1] + direction[1]))
+        danger_relative_right   = is_danger((head[0] - direction[1], head[1] + direction[0]))
+        danger_relative_left    = is_danger((head[0] + direction[1], head[1] - direction[0]))
 
-        food_relative_x = (head[0] < food[0]) - (head[0] > food[0])
-        food_relative_y = (head[1] < food[1]) - (head[1] > food[1])
+        dx, dy = food[0] - head[0], food[1] - head[1]
+        food_forward = (dx * direction[0] + dy * direction[1]) / blocks_x
+        food_right   = (-dx * direction[1] + dy * direction[0]) / blocks_x
+
+        total = blocks_x * blocks_y
+        fwd   = (head[0] + direction[0], head[1] + direction[1])
+        right = (head[0] - direction[1], head[1] + direction[0])
+        left  = (head[0] + direction[1], head[1] - direction[0])
+        space_forward = self._free_space(fwd) / total
+        space_right   = self._free_space(right) / total
+        space_left    = self._free_space(left) / total
+        length        = len(snake) / total
 
         return {
-            "snake": list(snake),
-            "head": head,
-            "food": food,
-            "direction": direction,
-            "danger_up": danger_up,
-            "danger_down": danger_down,
-            "danger_right": danger_right,
-            "danger_left" : danger_left,
             "danger_relative_forward": danger_relative_forward,
-            "danger_relative_right": danger_relative_right,
-            "danger_relative_left": danger_relative_left,
-            "food_relative_x": food_relative_x,
-            "food_relative_y": food_relative_y,
-            "score": score,
-            "steps": steps
+            "danger_relative_right":   danger_relative_right,
+            "danger_relative_left":    danger_relative_left,
+            "food_forward":            food_forward,
+            "food_right":              food_right,
+            "space_forward":           space_forward,
+            "space_right":             space_right,
+            "space_left":              space_left,
+            "length":                  length,
         }
+    
+    def _free_space(self, start):
+        body = set(self.snake[:-1])
+        if not (0 <= start[0] < blocks_x and 0 <= start[1] < blocks_y) or start in body:
+            return 0
+        seen, stack = {start}, [start]
+        while stack:
+            x, y = stack.pop()
+            for dx, dy in absolute_directions:
+                n = (x + dx, y + dy)
+                if 0 <= n[0] < blocks_x and 0 <= n[1] < blocks_y and n not in body and n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        return len(seen)
 
     def render(self, fps=0):
         pygame.init()
@@ -130,7 +142,7 @@ class SnakeGame:
                              (x * block_size[0], y * block_size[1], block_size[0], block_size[1]), 1)
         
         if self.font:
-            surf = self.font.render(f"Score: {self.score}", True, (255, 255, 255))
+            surf = self.font.render(f"Score: {self.score}", True, (0,0,0))
             self.screen.blit(surf, (5, 5))
 
         pygame.display.flip()

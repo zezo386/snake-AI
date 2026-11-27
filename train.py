@@ -2,50 +2,52 @@ from model import make_random_network
 from game import SnakeGame
 import random
 
-population_size = 50
+population_size = 100
 generations = 50
 elite = 0.1
-max_steps = 500
-mut_rate = 0.1
-mut_str = 0.5
+max_steps = 300
+mut_rate = 0.05
+mut_str = 0.2
 
 game_state_keys = [
-    "danger_relative_forward",
-    "danger_relative_right",
-    "danger_relative_left",
-    "danger_up",
-    "danger_down",
-    "danger_left",
-    "danger_right",
-    "food_relative_x",
-    "food_relative_y",
+    "danger_relative_forward", "danger_relative_right", "danger_relative_left",
+    "food_forward", "food_right",
+    "space_forward", "space_right", "space_left",
+    "length",
 ]
 
 def state_vector(state):
     return [float(state[k]) for k in game_state_keys]
 
-def eval_network(network, render=False):
-    game = SnakeGame()
-    if render:
-        game.render(10)
+def eval_network(network, seed=None, render=False):
+    saved_state = random.getstate()  
+    try:
+        if seed is not None:
+            random.seed(seed)
+        game = SnakeGame()
+        if render:
+            game.render(10)
 
-    game.reset()
-    steps = 0
-    while not game.over and steps < max_steps:
-        game.step(network.predict(state_vector(game.get_state())))
-        steps += 1
-        game.draw()
-    
-    return game.score
+        steps = 0
+        while not game.over and steps < max_steps:
+            game.step(network.predict(state_vector(game.get_state())))
+            steps += 1
+            if render:
+                game.draw()
+        
+        return 3 + game.score*10 - steps/100
+    finally:
+        random.setstate(saved_state)
 
 def evolve():
-    pop = [make_random_network([9,16,16,3]) for _ in range(population_size)]
+    pop = [make_random_network([9,16,3]) for _ in range(population_size)]
 
-    best_ever_score = -1
+    best_ever_score = -99999.9
     best_ever_net = None
 
     for gen in range(1, generations + 1):
-        scores = [eval_network(network) for network in pop]
+        seed = random.randint(0,100000000)
+        scores = [eval_network(network, seed) for network in pop]
 
         ranked = sorted(zip(pop, scores), key=lambda n:n[1], reverse=True)
 
@@ -55,8 +57,8 @@ def evolve():
         gen_best = scores[0]
         gen_avg = sum(scores) / len(scores)
 
-        print(f"gen {gen:3d} | best {gen_best:2d} | avg {gen_avg:5.2f} "
-              f"| all-time {best_ever_score:2d}")
+        print(f"gen {gen:3d} | best {gen_best:6.2f} | avg {gen_avg:6.2f} "
+                f"| all-time {best_ever_score:6.2f}")
 
         if gen_best > best_ever_score:
             best_ever_score = gen_best
@@ -77,7 +79,7 @@ def evolve():
 
         pop = next_pop
     
-    eval_network(best_ever_net, True)
+    eval_network(best_ever_net, render=True)
     
     return best_ever_net
 
