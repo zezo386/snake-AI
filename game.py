@@ -8,10 +8,11 @@ padding = (50,50)
 blocks_x = (window_size[0] - padding[0]) // block_size[0]
 blocks_y = (window_size[1] - padding[1]) // block_size[1]
 
-input_map = [(0, -1), (0, 1), (1, 0), (-1, 0)]
+absolute_directions = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 
 class SnakeGame:
     def __init__(self):
+        self.screen = None
         self.reset()
     
     def reset(self):
@@ -33,12 +34,15 @@ class SnakeGame:
         self.steps += 1
         reward = -0.01
 
-        self.direction = input_map[action] if input_map[action] != (self.direction[0]*-1, self.direction[1]*-1) else self.direction
+        if action not in (0,1,2):
+            raise ValueError("action is not a valid input")
+        turn = action - 1
+        self.direction = absolute_directions[(absolute_directions.index(self.direction) + turn) % 4]
 
         old_head = self.snake[0]
         new_head = (old_head[0] + self.direction[0], old_head[1] + self.direction[1])
 
-        if new_head[0] < 0 or new_head[0] > blocks_x or new_head[1] < 0 or new_head[1] > blocks_y:
+        if new_head[0] < 0 or new_head[0] >= blocks_x or new_head[1] < 0 or new_head[1] >= blocks_y:
             self.over = True
             reward = -10
             return self.get_state(), reward, self.over, {"reason": "walls"}
@@ -67,7 +71,7 @@ class SnakeGame:
         steps = self.steps
 
         def is_danger(pos):
-            if pos[0] < 0 or pos[0] > blocks_x or pos[1] < 0 or pos[1] > blocks_y or pos in self.snake[:-1]:
+            if pos[0] < 0 or pos[0] >= blocks_x or pos[1] < 0 or pos[1] >= blocks_y or pos in self.snake[:-1]:
                 return True
             return False
         
