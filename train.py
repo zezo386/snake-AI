@@ -1,4 +1,3 @@
-import multiprocessing.context
 from model import make_random_network
 from game import SnakeGame
 import random
@@ -45,7 +44,7 @@ def eval_worker(args):
     index, network, seed = args
     return index, eval_network(network, seed) 
 
-def evolve():
+def evolve(population_size = population_size, generations = generations, mut_rate = mut_rate, mut_str = mut_str, elite = elite):
 
     context = multiprocessing.get_context()
     with context.Pool(processes=multiprocessing.cpu_count()) as pool:
@@ -106,6 +105,67 @@ def _save_net(net, path):
                 w = " ".join(f"{x:.6f}" for x in neuron.weights)
                 f.write(f"neuron {ni}: bias={neuron.bias:.6f} "
                         f"act={neuron.activation} weights=[{w}]\n")
+            
 
 if __name__ == "__main__":
-    best = evolve()
+    while True:
+        try:
+            p = input("enter the population size (default: 100): ")
+            if p:
+                p = int(p)
+                break
+            else:
+                p = population_size
+                break
+        except Exception:
+            print("invalid number")
+
+    while True:
+        try:
+            g = input("enter the number of generations (default: 50): ")
+            if g:
+                g = int(g)
+                break
+            else:
+                g = generations
+                break
+        except Exception:
+            print("invalid number")
+
+    while True:
+        try:
+            mr = input(f"enter the mutation rate 0-1 (default: {mut_rate}): ")
+            if mr:
+                mr = float(mr)
+                break
+            else:
+                mr = mut_rate
+                break
+        except Exception:
+            print("invalid number")
+
+    while True:
+        try:
+            ms = input(f"enter the mutation strength (default: {mut_str}): ")
+            if ms:
+                ms = float(ms)
+                break
+            else:
+                ms = mut_str
+                break
+        except Exception:
+            print("invalid number")
+
+    while True:
+        try:
+            e = input(f"enter the elite fraction 0-1 (default: {elite}): ")
+            if e:
+                e = float(e)
+                break
+            else:
+                e = elite
+                break
+        except Exception:
+            print("invalid number")
+
+    best = evolve(population_size=p, generations=g, mut_rate=mr, mut_str=ms, elite=e)
