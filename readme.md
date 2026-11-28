@@ -1,7 +1,6 @@
 # AI snake game
 
-<img width="596" height="600" alt="image" src="https://github.com/user-attachments/assets/af9c4ce6-0442-4ca9-8872-7025883dd8bf" />
-
+<img width="598" height="626" alt="image" src="https://github.com/user-attachments/assets/74a64a9e-ada9-4169-b06a-b7b4b4f36c16" />
 
 this is a simple ML model that trains to get the best score in snake game
 
